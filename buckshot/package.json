@@ -1,0 +1,23 @@
+{
+  "name": "devils-roulette",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "恶魔轮盘 —— 单机人机对战 + 本地四人联机",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test:rapid": "node tests/rapid-click.mjs",
+    "test:mp": "node tests/mp-e2e.mjs",
+    "test:lan": "node tests/lan-e2e.mjs",
+    "test:rename": "node tests/rename-e2e.mjs",
+    "test:seat": "node tests/seat-leak.mjs",
+    "test:kill": "node tests/kill-tab.mjs",
+    "test:online": "node tests/online-seat.mjs",
+    "clean": "node -e \"const fs=require(\"fs\");for(const d of [\"tests/.tmp-edge\",\".edge-lanA\",\".edge-lanB\"])fs.rmSync(d,{recursive:true,force:true})\"",
+    "test:end": "node tests/end-race.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

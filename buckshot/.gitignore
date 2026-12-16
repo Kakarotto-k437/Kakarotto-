@@ -1,0 +1,5 @@
+node_modules/
+.edge-*/
+tests/.tmp-*/
+tests/.*.png
+tests/code.txt

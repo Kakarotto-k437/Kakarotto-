@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>恶魔轮盘 · DEVIL'S ROULETTE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0505'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23c1161f'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%230a0505'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+
+<div class="grain"></div>
+<div class="vignette"></div>
+<div class="pulse"></div>
+
+<!-- ══════════ 主菜单 ══════════ -->
+<section id="scr-menu" class="screen active">
+  <div class="title-block">
+    <p class="kicker">A GAME OF CHANCE AND BLOOD</p>
+    <h1>恶魔<span>轮盘</span></h1>
+    <p class="tagline">一杆短管霰弹枪 · 几发实弹与空包 · 谁先撑不住</p>
+  </div>
+
+  <div class="menu-actions">
+    <button class="menu-btn" data-act="pve">
+      <b>单机对赌</b>
+      <small>与庄家 1v1，抛硬币定先手 · 三轮逐级加码</small>
+    </button>
+    <button class="menu-btn" data-act="mp">
+      <b>联机对战</b>
+      <small>1v1v1v1 四人混战 · 公网就能连，不用在同一 Wi-Fi</small>
+    </button>
+    <button class="menu-btn ghost" data-act="rules">
+      <b>规则与道具</b>
+      <small>11 件道具的效果，单机与联机的差异</small>
+    </button>
+  </div>
+
+  <p class="hint-line"><kbd>N</kbd> 直接开局 · <kbd>Esc</kbd> 返回菜单</p>
+</section>
+
+<!-- ══════════ 联机大厅 ══════════ -->
+<section id="scr-lobby" class="screen">
+  <h2 class="screen-title">联机大厅</h2>
+  <p class="lobby-sub">1v1v1v1 四人混战 · 没有庄家 · 异地也能连</p>
+
+  <div class="lobby">
+    <div class="panel">
+      <label class="fld-label" for="playerName">你的名字</label>
+      <input id="playerName" class="fld" maxlength="8" placeholder="玩家" autocomplete="off" />
+      <p class="tiny dim" id="nameHint" hidden>进房间后改名字会立刻生效，不用重新加入</p>
+      <label class="fld-label" for="joinCode" style="margin-top:16px">输入房间号加入</label>
+      <input id="joinCode" class="fld code-input" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" />
+      <button id="btnJoin" class="btn solid">加入房间</button>
+      <div class="or"><span>或</span></div>
+      <button id="btnCreate" class="btn">创建新房间</button>
+      <p class="tiny dim">一个人建房，其他人用 4 位房间号加入。走公网链接时对方在任何网络下都能进；同一 Wi-Fi 也可以用局域网地址直连。</p>
+    </div>
+
+    <div class="panel room-panel" id="roomPanel" hidden>
+      <div class="room-head">
+        <span class="dim">房间号</span>
+        <b id="roomCode" class="room-code">----</b>
+      </div>
+      <ul id="roomPlayers" class="room-players"></ul>
+
+      <div class="room-share" id="roomShare" hidden>
+        <p class="share-label">把下面这个地址发给朋友，他们就能进来</p>
+        <div class="share-row">
+          <code id="shareUrl">http://…</code>
+          <button id="btnCopyUrl" class="tiny-btn" type="button">复制</button>
+        </div>
+        <p class="tiny dim" id="shareHint">他们打开后输入房间号就能进来</p>
+      </div>
+
+      <button id="btnStart" class="btn solid">开始游戏</button>
+      <p class="tiny dim" id="lobbyTip">至少 2 人开始，最多 4 人</p>
+      <button id="btnLeaveRoom" class="link-btn" type="button">退出房间</button>
+    </div>
+  </div>
+
+  <button class="back" data-act="menu">← 返回</button>
+</section>
+
+<!-- ══════════ 牌桌 ══════════ -->
+<section id="scr-table" class="screen table-screen">
+  <header class="hud">
+    <div class="hud-left">
+      <span id="hudRound" class="hud-tag"></span>
+      <span id="hudShells" class="hud-tag"></span>
+    </div>
+    <div id="hudTurn" class="hud-turn"></div>
+    <div class="hud-right">
+      <button id="btnPace" class="icon-btn pace" title="动画节奏：标准 / 快进">◷</button>
+      <button id="btnSound" class="icon-btn" title="音效">♪</button>
+      <button id="btnMusic" class="icon-btn" title="背景音乐">♫</button>
+      <button id="btnQuit" class="icon-btn" title="退出">✕</button>
+    </div>
+  </header>
+
+  <div class="table-wrap">
+    <div class="table" id="table">
+      <div class="table-glow"></div>
+      <div class="seats" id="seats"></div>
+
+      <div class="center">
+        <div class="gun-stage" id="gunStage">
+          <div class="gun" id="gun">
+            <svg viewBox="0 0 320 96" aria-hidden="true">
+              <defs>
+                <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#6c665c"/>
+                  <stop offset="16%" stop-color="#443f39"/>
+                  <stop offset="42%" stop-color="#23201d"/>
+                  <stop offset="72%" stop-color="#141211"/>
+                  <stop offset="100%" stop-color="#403a33"/>
+                </linearGradient>
+                <linearGradient id="steelDark" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3c3733"/>
+                  <stop offset="50%" stop-color="#1a1716"/>
+                  <stop offset="100%" stop-color="#2b2724"/>
+                </linearGradient>
+                <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#7d4429"/>
+                  <stop offset="46%" stop-color="#4e2412"/>
+                  <stop offset="100%" stop-color="#291107"/>
+                </linearGradient>
+                <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#fff" stop-opacity="0"/>
+                  <stop offset="38%" stop-color="#fff" stop-opacity=".26"/>
+                  <stop offset="62%" stop-color="#fff" stop-opacity="0"/>
+                </linearGradient>
+                <radialGradient id="bore" cx="42%" cy="38%">
+                  <stop offset="0%" stop-color="#000"/>
+                  <stop offset="100%" stop-color="#35302b"/>
+                </radialGradient>
+              </defs>
+
+              <!-- 枪托 -->
+              <path d="M196 40 h106 q8 0 8 8 v6 q0 9 -10 9 h-104 z" fill="url(#wood)"/>
+              <!-- 握把 -->
+              <path d="M196 52 q-19 27 -7 35 l17 2 q7 -21 -2 -37 z" fill="url(#wood)"/>
+              <path d="M198 54 q-14 22 -6 29" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="2"/>
+
+              <!-- 机匣 -->
+              <rect x="52" y="32" width="152" height="30" rx="5" fill="url(#steelDark)"/>
+              <rect x="52" y="32" width="152" height="4" rx="2" fill="#7a736a" opacity=".45"/>
+              <rect x="56" y="40" width="144" height="3" rx="1.5" fill="url(#gloss)"/>
+              <rect x="176" y="26" width="16" height="9" rx="2" fill="#4c4640"/>
+              <rect x="180" y="28" width="8" height="3" rx="1.5" fill="#8b847a" opacity=".7"/>
+
+              <!-- 枪管 -->
+              <rect x="50" y="35" width="14" height="24" rx="4" fill="url(#steel)"/>
+              <rect x="28" y="37" width="26" height="20" rx="4" fill="url(#steel)"/>
+              <rect x="28" y="37" width="26" height="4" rx="2" fill="#8c857b" opacity=".5"/>
+              <ellipse cx="31" cy="47" rx="4" ry="9" fill="#0b0a09"/>
+              <ellipse cx="31" cy="47" rx="2" ry="4.6" fill="#241f1b"/>
+              <circle cx="30.4" cy="43.4" r="1.2" fill="#6b645b" opacity=".8"/>
+
+              <!-- 泵/前护木 -->
+              <rect x="86" y="58" width="52" height="13" rx="5" fill="url(#wood)"/>
+              <rect x="88" y="59" width="48" height="3" rx="1.5" fill="#a56a45" opacity=".35"/>
+
+              <!-- 扳机护圈 -->
+              <path d="M120 60 q1 18 15 18 h14 q14 0 15 -18" fill="none" stroke="#2a2622" stroke-width="4.4" stroke-linecap="round"/>
+              <path d="M120 60 q1 18 15 18 h14 q14 0 15 -18" fill="none" stroke="#5a534a" stroke-width="1.4" stroke-linecap="round" opacity=".5"/>
+              <!-- 扳机（可动） -->
+              <path id="gunTrigger" d="M141 60 q1 9 7 11" fill="none" stroke="#9d948a" stroke-width="3.6" stroke-linecap="round"/>
+            </svg>
+            <div class="muzzle" id="muzzle"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ammo" id="ammo">
+        <div class="chamber" id="chamber"></div>
+        <div class="odds" id="odds"></div>
+      </div>
+
+      <div class="fx-layer" id="fxLayer"></div>
+    </div>
+
+    <aside class="log-wrap">
+      <div class="log-head">对局记录</div>
+      <ul class="log" id="log"></ul>
+    </aside>
+  </div>
+
+  <footer class="bottom">
+    <div class="hand" id="hand"></div>
+    <div class="actions" id="actions"></div>
+  </footer>
+</section>
+
+<!-- ══════════ 覆盖层：抛硬币 ══════════ -->
+<div class="overlay" id="coinOverlay">
+  <div class="coin-box">
+    <p class="coin-tip">猜硬币，赢的人先手</p>
+    <div class="coin3d" id="coin3d"><div class="coin-face">正</div><div class="coin-face back">反</div></div>
+    <div class="coin-pick" id="coinPick">
+      <button class="btn solid" data-side="heads">我猜正面</button>
+      <button class="btn solid" data-side="tails">我猜反面</button>
+    </div>
+    <p class="coin-result" id="coinResult"></p>
+  </div>
+</div>
+
+<!-- ══════════ 覆盖层：选择目标 ══════════ -->
+<div class="overlay" id="targetOverlay">
+  <div class="target-box">
+    <h3 id="targetTitle">选择目标</h3>
+    <p class="tiny dim" id="targetSub"></p>
+    <div class="target-list" id="targetList"></div>
+    <button class="btn" id="targetCancel">取消</button>
+  </div>
+</div>
+
+<!-- ══════════ 覆盖层：规则 ══════════ -->
+<div class="overlay" id="rulesOverlay">
+  <div class="rules-box">
+    <h2>规则与道具</h2>
+    <div class="rules-grid">
+      <section>
+        <h4>核心规则</h4>
+        <ul class="rules-ul">
+          <li>弹仓里混着装填<b>实弹</b>与<b>空包弹</b>，开完一轮会重新装填，并给每个存活者补 1 件道具（最多持 4 件）。</li>
+          <li>轮到你时，可以<b>朝自己</b>或<b>朝别人</b>开枪。</li>
+          <li>朝自己打出<b>空包弹</b>：不扣血，而且<b>你继续行动</b>。</li>
+          <li>朝自己打出<b>实弹</b>：扣血，回合结束。</li>
+          <li>朝别人开枪，无论实弹空包，回合都会结束。</li>
+          <li>使用道具<b>不会</b>结束回合。</li>
+          <li>生命归零即出局。</li>
+        </ul>
+        <h4>两种模式</h4>
+        <ul class="rules-ul">
+          <li><b>单机</b>：1v1 对庄家，抛硬币定先手，共三轮（你 2 / 4 / 6 点生命，庄家 2 / 3 / 4 点），全部通过才算赢。</li>
+          <li><b>复活</b>：单机整局有一次机会 —— 生命归零时以 1 点生命重新站起来。</li>
+          <li><b>联机</b>：<b>1v1v1v1</b> —— 四个人、四条命，<b>没有庄家</b>也没有盟友，每人 3 点生命，最后活着的赢（2–3 人也能开局，规则不变）。</li>
+        </ul>
+        <h4>两套牌池的差别</h4>
+        <ul class="rules-ul">
+          <li><b>单机</b>保留原作 8 件：手铐只能铐唯一的对手，肾上腺素直接抢他唯一的手牌。</li>
+          <li><b>联机</b>对手变多，「手铐」升级为<b>锁链</b>、「肾上腺素」升级为<b>掠夺</b>，可指定任意玩家；并新增<b>护心镜</b>与<b>望远镜</b>。</li>
+        </ul>
+      </section>
+      <section>
+        <h4>道具</h4>
+        <div id="rulesItems" class="rules-items"></div>
+      </section>
+    </div>
+    <button class="btn solid" id="rulesClose">明白了</button>
+  </div>
+</div>
+
+<!-- ══════════ 覆盖层：结算 ══════════ -->
+<div class="overlay" id="endOverlay">
+  <div class="end-box">
+    <p class="end-kicker" id="endKicker">GAME OVER</p>
+    <h2 id="endTitle">你死了</h2>
+    <p id="endSub" class="dim"></p>
+    <div class="end-actions">
+      <button class="btn solid" id="btnAgain">再来一局</button>
+      <button class="btn" id="btnToMenu">回主菜单</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
